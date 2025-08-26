@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Room</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #eef2f3;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        #container {
+            display: flex;
+            justify-content: space-between;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        #userList {
+            width: 30%;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: white;
+            padding: 10px;
+            overflow-y: auto;
+            height: 400px;
+            margin-right: 20px;
+        }
+        #userList li {
+            padding: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        #userList li:hover {
+            background: #f0f0f0;
+        }
+        #chat {
+            width: 70%;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: white;
+            padding: 10px;
+            height: 400px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        #messageInput {
+            width: calc(80% - 22px);
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-right: 5px;
+        }
+        #sendButton {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            background-color: #5cb85c;
+            color: white;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        #sendButton:hover {
+            background-color: #4cae4c;
+        }
+        .message {
+            margin: 5px 0;
+            padding: 8px;
+            border-radius: 5px;
+            max-width: 70%;
+        }
+        .sent {
+            background-color: #d1e7dd;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+        .received {
+            background-color: #f8d7da;
+            align-self: flex-start;
+            margin-right: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Chat Room</h1>
+    <h2>Welcome, <%= user.username %>!</h2>
+    <div id="container">
+        <ul id="userList">
+            <% users.forEach(otherUser   => { %>
+                <% if (otherUser .username !== user.username) { %>
+                    <li onclick="selectUser ('<%= otherUser .username %>')"><%= otherUser .username %></li>
+                <% } %>
+            <% }); %>
+        </ul>
+        <div id="chat"></div>
+    </div>
+    <div>
+        <input type="text" id="messageInput" placeholder="Type your message here..." />
+        <button id="sendButton">Send</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const username = '<%= user.username %>'; // Get the username from the server-side EJS template
+
+        // Emit the connect user event with the username
+        socket.emit('connect user', username);
+
+        // Function to send a message
+        function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const message = messageInput.value;
+
+            if (message) {
+                // Emit the message to the server
+                socket.emit('send message', { username, message });
+                messageInput.value = ''; // Clear the input field
+            }
+        }
+
+        // Event listener for the send button
+        document.getElementById('sendButton').addEventListener('click', sendMessage);
+
+        // Listen for incoming messages
+        socket.on('receive message', (data) => {
+            const chat = document.getElementById('chat');
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('message');
+
+            // Check if the message is sent by the current user or received from another user
+            if (data.username === username ) {
+                messageElement.classList.add('sent');
+                messageElement.textContent = `You: ${data.message}`; // Change to display "You: Message_Here"
+            } else {
+                messageElement.classList.add('received');
+                messageElement.textContent = `${data.username}: ${data.message}`;
+            }
+
+            chat.appendChild(messageElement);
+            chat.scrollTop = chat.scrollHeight; // Scroll to the bottom of the chat
+        });
+
+        // Function to select a user from the user list
+        function selectUser (selectedUsername) {
+            // Logic to handle user selection (e.g., start a private chat)
+            console.log(`Selected user: ${selectedUsername}`);
+        }
+    </script>
+</body>
+</html>
